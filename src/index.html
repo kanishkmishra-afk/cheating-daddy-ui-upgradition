@@ -1,7 +1,9 @@
 <!doctype html>
 <html>
     <head>
-        <meta http-equiv="content-security-policy" content="script-src 'self' 'unsafe-inline'" />
+       <!-- Development CSP: allow https: so CDN ESM fallbacks can load during local development.
+           IMPORTANT: revert this change for production builds or scope it more tightly. -->
+       <meta http-equiv="content-security-policy" content="script-src 'self' 'unsafe-inline' https:;" />
         <title>Screen and Audio Capture</title>
         <style>
             :root {
@@ -103,10 +105,19 @@
         <script src="assets/marked-4.3.0.min.js"></script>
         <script src="assets/highlight-11.9.0.min.js"></script>
         <link rel="stylesheet" href="assets/highlight-vscode-dark.min.css" />
-        <script type="module" src="components/app/CheatingDaddyApp.js"></script>
+    <!-- Lit bootstrap (commented out during React prototype testing) -->
+    <!-- <script type="module" src="components/app/CheatingDaddyApp.js"></script> -->
 
-        <cheating-daddy-app id="cheddar"></cheating-daddy-app>
-        <script src="script.js"></script>
-        <script src="utils/renderer.js"></script>
+    <!-- <cheating-daddy-app id="cheddar"></cheating-daddy-app> -->
+
+    <!-- React prototype mount point (coexists with Lit during migration) -->
+    <div id="react-root" style="position: absolute; inset: 0; pointer-events: none;"></div>
+
+    <!-- Ensure core renderer utilities load before the React entry so `window.cheddar` is available -->
+    <script src="utils/renderer.js"></script>
+    <script type="module" src="renderer/index.js"></script>
+
+    <!-- Empty placeholder to satisfy legacy reference (avoids 404s) -->
+    <script src="script.js"></script>
     </body>
 </html>

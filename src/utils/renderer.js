@@ -745,22 +745,58 @@ function handleShortcut(shortcutKey) {
     }
 }
 
-// Create reference to the main app element
-const cheatingDaddyApp = document.querySelector('cheating-daddy-app');
+// Helper to obtain the main app element (Lit) if present. For the React prototype the element
+// won't exist, so handlers can be registered on window to receive status/response updates.
+function getCheddarElement() {
+    try {
+        return document.querySelector('cheating-daddy-app');
+    } catch (e) {
+        return null;
+    }
+}
 
 // Consolidated cheddar object - all functions in one place
 const cheddar = {
     // Element access
-    element: () => cheatingDaddyApp,
-    e: () => cheatingDaddyApp,
+    element: () => getCheddarElement(),
+    e: () => getCheddarElement(),
 
-    // App state functions - access properties directly from the app element
-    getCurrentView: () => cheatingDaddyApp.currentView,
-    getLayoutMode: () => cheatingDaddyApp.layoutMode,
+    // App state functions - try element first, else fall back to sensible defaults
+    getCurrentView: () => {
+        const el = getCheddarElement();
+        if (el && el.currentView !== undefined) return el.currentView;
+        if (window.__cheddarGetCurrentView) return window.__cheddarGetCurrentView();
+        return 'main';
+    },
+    getLayoutMode: () => {
+        const el = getCheddarElement();
+        if (el && el.layoutMode !== undefined) return el.layoutMode;
+        if (window.__cheddarGetLayoutMode) return window.__cheddarGetLayoutMode();
+        return localStorage.getItem('layoutMode') || 'normal';
+    },
 
-    // Status and response functions
-    setStatus: text => cheatingDaddyApp.setStatus(text),
-    setResponse: response => cheatingDaddyApp.setResponse(response),
+    // Status and response functions - call element methods when present, otherwise call
+    // optional global handlers (React bootstrap should register these), or at minimum log.
+    setStatus: text => {
+        const el = getCheddarElement();
+        if (el && typeof el.setStatus === 'function') {
+            try { el.setStatus(text); return; } catch (e) { console.warn('cheddar.element.setStatus failed', e); }
+        }
+        if (window.__cheddarSetStatusHandler) {
+            try { window.__cheddarSetStatusHandler(text); return; } catch (e) { console.warn('__cheddarSetStatusHandler failed', e); }
+        }
+        console.warn('No UI handler for setStatus:', text);
+    },
+    setResponse: response => {
+        const el = getCheddarElement();
+        if (el && typeof el.setResponse === 'function') {
+            try { el.setResponse(response); return; } catch (e) { console.warn('cheddar.element.setResponse failed', e); }
+        }
+        if (window.__cheddarSetResponseHandler) {
+            try { window.__cheddarSetResponseHandler(response); return; } catch (e) { console.warn('__cheddarSetResponseHandler failed', e); }
+        }
+        console.warn('No UI handler for setResponse:', response);
+    },
 
     // Core functionality
     initializeGemini,

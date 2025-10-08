@@ -132,6 +132,17 @@ function createWindow(sendToRenderer, geminiSessionRef, randomNames = null) {
                     updateGlobalShortcuts(keybinds, mainWindow, sendToRenderer, geminiSessionRef);
                 });
         }, 150);
+
+        // DEBUG HELPERS: show window and open DevTools to diagnose invisible UI during migration.
+        // Remove these lines once debugging is complete.
+        try {
+            if (!mainWindow.isVisible()) mainWindow.show();
+            // Open DevTools on the right side for easier inspection
+            mainWindow.webContents.openDevTools({ mode: 'right' });
+            console.log('DEBUG: DevTools opened for troubleshooting UI visibility');
+        } catch (err) {
+            console.warn('DEBUG: Could not open DevTools or show window:', err);
+        }
     });
 
     setupWindowIpcHandlers(mainWindow, sendToRenderer, geminiSessionRef);
